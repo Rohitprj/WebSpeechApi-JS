@@ -20,12 +20,10 @@ convertBtn.addEventListener("click", () => {
 
   error.textContent = "";
 
-  // Cancel any previous speech (important for iOS)
   speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(enteredText);
 
-  // Optional but helps Safari
   utterance.voice = voices[0];
   utterance.rate = 1;
   utterance.pitch = 1;
@@ -38,7 +36,6 @@ convertBtn.addEventListener("click", () => {
     convertBtn.textContent = "Play Converted Sound";
   };
 
-  // MUST be directly inside click handler
   speechSynthesis.speak(utterance);
 });
 
