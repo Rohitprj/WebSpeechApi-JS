@@ -1,116 +1,152 @@
-<!doctype html>
+<!DOCTYPE html>
 <html>
-
-<head>
+  <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Speech to text (live side-by-side)</title>
     <style>
-        body { font-family: system-ui, Arial; padding: 1rem; }
-        .controls { display:flex; gap:1rem; align-items:center; margin-bottom:1rem }
-        .speaker { display:flex; gap:0.5rem; align-items:center }
-        button { padding:0.4rem 0.6rem; border-radius:4px; cursor:pointer }
-        .columns { display:flex; gap:1rem; }
-        .col { flex:1; padding:0.75rem; border:1px solid #ddd; border-radius:6px; min-height:6rem }
-        .col h4 { margin:0 0 .5rem 0; font-size:0.9rem; color:#444 }
-        .interim { color: #1a73e8; opacity:0.95 }
-        .final { color: #111 }
-        .meta { color:grey; font-size:0.85rem }
+      body {
+        font-family: system-ui, Arial;
+        padding: 1rem;
+      }
+      .controls {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+      .speaker {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      button {
+        padding: 0.4rem 0.6rem;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .columns {
+        display: flex;
+        gap: 1rem;
+      }
+      .col {
+        flex: 1;
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        min-height: 6rem;
+      }
+      .col h4 {
+        margin: 0 0 0.5rem 0;
+        font-size: 0.9rem;
+        color: #444;
+      }
+      .interim {
+        color: #1a73e8;
+        opacity: 0.95;
+      }
+      .final {
+        color: #111;
+      }
+      .meta {
+        color: grey;
+        font-size: 0.85rem;
+      }
     </style>
-</head>
+  </head>
 
-<body>
+  <body>
     <div class="controls">
-        <div class="speaker">
-            <p id="action" class="meta">Idle</p>
-        </div>
-        <div>
-            <button id="toggleBtn">Start Listening</button>
-        </div>
+      <div class="speaker">
+        <p id="action" class="meta">Idle</p>
+      </div>
+      <div>
+        <button id="toggleBtn">Start Listening</button>
+      </div>
     </div>
 
     <div class="columns">
-        <div class="col">
-            <h4>Live (interim)</h4>
-            <div id="interim" class="interim"></div>
-        </div>
-        <div class="col">
-            <h4>Final transcript</h4>
-            <div id="final" class="final"></div>
-        </div>
+      <div class="col">
+        <h4>Live (interim)</h4>
+        <div id="interim" class="interim"></div>
+      </div>
+      <div class="col">
+        <h4>Final transcript</h4>
+        <div id="final" class="final"></div>
+      </div>
     </div>
 
     <script>
+      const actionEl = document.getElementById("action");
+      const toggleBtn = document.getElementById("toggleBtn");
+      const interimEl = document.getElementById("interim");
+      const finalEl = document.getElementById("final");
 
-        const actionEl = document.getElementById('action');
-        const toggleBtn = document.getElementById('toggleBtn');
-        const interimEl = document.getElementById('interim');
-        const finalEl = document.getElementById('final');
+      let recognition = null;
+      let listening = false;
 
-        let recognition = null;
-        let listening = false;
-
-        function createRecognition() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                actionEl.textContent = 'SpeechRecognition not supported in this browser';
-                toggleBtn.disabled = true;
-                return null;
-            }
-
-            const r = new SpeechRecognition();
-            r.continuous = true;          // keep receiving results
-            r.interimResults = true;      // get partial (live) results
-            r.lang = 'en-US';
-
-            r.onstart = () => {
-                listening = true;
-                actionEl.textContent = 'Listening...';
-                toggleBtn.textContent = 'Stop Listening';
-            };
-
-            r.onend = () => {
-                listening = false;
-                actionEl.textContent = 'Idle';
-                toggleBtn.textContent = 'Start Listening';
-            };
-
-            r.onerror = (ev) => {
-                console.error('recognition error', ev);
-                actionEl.textContent = 'Error: ' + (ev.error || ev.message);
-            };
-
-            r.onresult = (ev) => {
-                let interimTranscript = '';
-                // accumulate finalized text from all results
-                for (let i = ev.resultIndex; i < ev.results.length; ++i) {
-                    const result = ev.results[i];
-                    if (result.isFinal) {
-                        // append final
-                        finalEl.innerHTML += (result[0].transcript) + ' ';
-                    } else {
-                        interimTranscript += result[0].transcript;
-                    }
-                }
-                interimEl.textContent = interimTranscript;
-            };
-
-            return r;
+      function createRecognition() {
+        const SpeechRecognition =
+          window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          actionEl.textContent =
+            "SpeechRecognition not supported in this browser";
+          toggleBtn.disabled = true;
+          return null;
         }
 
-        toggleBtn.addEventListener('click', () => {
-            if (!listening) {
-                if (!recognition) recognition = createRecognition();
-                if (recognition) {
-                    interimEl.textContent = '';
-                    // do not clear finalEl so user can build up transcript across sessions
-                    recognition.start();
-                }
-            } else {
-                if (recognition) recognition.stop();
-            }
-        });
-    </script>
-</body>
+        const r = new SpeechRecognition();
+        r.continuous = true;
+        r.interimResults = true;
+        r.lang = "en-US";
 
+        r.onstart = () => {
+          listening = true;
+          actionEl.textContent = "Listening...";
+          toggleBtn.textContent = "Stop Listening";
+        };
+
+        r.onend = () => {
+          listening = false;
+          actionEl.textContent = "Idle";
+          toggleBtn.textContent = "Start Listening";
+        };
+
+        r.onerror = (ev) => {
+          console.error("recognition error", ev);
+          actionEl.textContent = "Error: " + (ev.error || ev.message);
+        };
+
+        r.onresult = (ev) => {
+          let interimTranscript = "";
+          // accumulate finalized text from all results
+          for (let i = ev.resultIndex; i < ev.results.length; ++i) {
+            const result = ev.results[i];
+            if (result.isFinal) {
+              // append final
+              finalEl.innerHTML += result[0].transcript + " ";
+            } else {
+              interimTranscript += result[0].transcript;
+            }
+          }
+          interimEl.textContent = interimTranscript;
+        };
+
+        return r;
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        if (!listening) {
+          if (!recognition) recognition = createRecognition();
+          if (recognition) {
+            interimEl.textContent = "";
+            // do not clear finalEl so user can build up transcript across sessions
+            recognition.start();
+          }
+        } else {
+          if (recognition) recognition.stop();
+        }
+      });
+    </script>
+  </body>
 </html>
